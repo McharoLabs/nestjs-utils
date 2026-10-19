@@ -1,5 +1,5 @@
 {
-  "name": "@mcharolabs/nestjs-utils",
+  "name": "@transformers/nestjs-utils",
   "version": "0.0.3",
   "description": "A reusable TypeScript utility library for strings, dates, files, Excel, hashing, HTML, XML, mathematics, and client information",
   "type": "commonjs",
