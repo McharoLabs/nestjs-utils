@@ -7,3 +7,4 @@ export * from './hash';
 export * from './math';
 export * from './string';
 export * from './xml';
+export * from './interface';
