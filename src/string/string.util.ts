@@ -1,6 +1,93 @@
+import parsePhoneNumberFromString, { CountryCode } from 'libphonenumber-js';
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { PhoneInfo } from '../interface';
 
 export class Str {
+  private static readonly TZ_OPERATOR_PREFIXES: Record<string, string> = {
+    '74': 'Vodacom',
+    '75': 'Vodacom',
+    '76': 'Vodacom',
+    '68': 'Airtel',
+    '69': 'Airtel',
+    '78': 'Airtel',
+    '65': 'Tigo',
+    '67': 'Tigo',
+    '71': 'Tigo',
+    '62': 'Halotel',
+    '73': 'TTCL',
+    '66': 'Smile',
+  };
+
+  /**
+   * Identifies the likely operator of a Tanzanian phone number.
+   *
+   * Operator detection is based on the number prefix and does not
+   * guarantee the subscriber's current network.
+   */
+  static getPhoneOperator(nationalNumber: string): string | null {
+    const sanitized = nationalNumber.replace(/\D/g, '');
+
+    const localNumber = sanitized.startsWith('255')
+      ? sanitized.slice(3)
+      : sanitized.startsWith('0')
+        ? sanitized.slice(1)
+        : sanitized;
+
+    if (!/^\d{9}$/.test(localNumber)) {
+      return null;
+    }
+
+    const prefix = localNumber.substring(0, 2);
+
+    return this.TZ_OPERATOR_PREFIXES[prefix] ?? null;
+  }
+
+  /**
+   * Parses, validates, and normalizes an international phone number.
+   *
+   * @param phone - Phone number in local or international format.
+   * @param defaultCountry - Country used when the number has no calling code.
+   */
+  static getPhoneInfo(
+    phone: string,
+    defaultCountry: CountryCode = 'TZ',
+  ): PhoneInfo {
+    const invalidResult: PhoneInfo = {
+      valid: false,
+      internationalNumber: null,
+      nationalNumber: null,
+      countryCode: null,
+      countryCallingCode: null,
+      isMobile: false,
+      operator: null,
+    };
+
+    if (typeof phone !== 'string' || !phone.trim()) {
+      return invalidResult;
+    }
+
+    const parsed = parsePhoneNumberFromString(phone.trim(), defaultCountry);
+
+    if (!parsed || !parsed.isValid()) {
+      return invalidResult;
+    }
+
+    return {
+      valid: true,
+      internationalNumber: parsed.number,
+      nationalNumber: this.normalizePhoneNumberWithoutPlus(
+        parsed.nationalNumber,
+      ),
+      countryCode: parsed.country ?? null,
+      countryCallingCode: parsed.countryCallingCode,
+      isMobile: parsed.getType() === 'MOBILE',
+      operator:
+        parsed.country === 'TZ'
+          ? this.getPhoneOperator(parsed.nationalNumber)
+          : null,
+    };
+  }
+
   /**
    * Generates a request identifier using a prefix, timestamp, and random UUID characters.
    *
