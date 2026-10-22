@@ -1,4 +1,6 @@
-import parsePhoneNumberFromString, { CountryCode } from 'libphonenumber-js';
+import parsePhoneNumberFromString, {
+  CountryCode,
+} from 'libphonenumber-js/mobile';
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { PhoneInfo } from '../interface';
 
