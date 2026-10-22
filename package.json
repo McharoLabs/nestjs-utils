@@ -1,6 +1,6 @@
 {
   "name": "@transformers/nestjs-utils",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "A reusable TypeScript utility library for strings, dates, files, Excel, hashing, HTML, XML, mathematics, and client information",
   "type": "commonjs",
   "main": "./dist/index.js",
