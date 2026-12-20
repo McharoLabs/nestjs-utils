@@ -2,6 +2,140 @@ import { describe, expect, it } from '@jest/globals';
 import { Str } from '../../string/string.util';
 
 describe('Str', () => {
+  describe('getPhoneOperator', () => {
+    it.each([
+      ['746561545', 'Vodacom'],
+      ['756561545', 'Vodacom'],
+      ['766561545', 'Vodacom'],
+      ['686561545', 'Airtel'],
+      ['696561545', 'Airtel'],
+      ['786561545', 'Airtel'],
+      ['656561545', 'Tigo'],
+      ['676561545', 'Tigo'],
+      ['716561545', 'Tigo'],
+      ['626561545', 'Halotel'],
+      ['736561545', 'TTCL'],
+      ['666561545', 'Smile'],
+    ])('should identify the operator for prefix %s', (phone, operator) => {
+      expect(Str.getPhoneOperator(phone)).toBe(operator);
+    });
+
+    it('should accept a Tanzanian number with a leading zero', () => {
+      expect(Str.getPhoneOperator('0746561545')).toBe('Vodacom');
+    });
+
+    it('should accept a Tanzanian number with the country calling code', () => {
+      expect(Str.getPhoneOperator('255746561545')).toBe('Vodacom');
+    });
+
+    it('should accept formatted phone numbers', () => {
+      expect(Str.getPhoneOperator('+255 746 561 545')).toBe('Vodacom');
+    });
+
+    it('should return null for an unknown prefix', () => {
+      expect(Str.getPhoneOperator('796561545')).toBeNull();
+    });
+
+    it('should return null for an invalid number length', () => {
+      expect(Str.getPhoneOperator('74656154')).toBeNull();
+      expect(Str.getPhoneOperator('7465615450')).toBeNull();
+    });
+
+    it('should return null for an empty number', () => {
+      expect(Str.getPhoneOperator('')).toBeNull();
+    });
+  });
+
+  describe('getPhoneInfo', () => {
+    it('should parse a valid Tanzanian phone number', () => {
+      const result = Str.getPhoneInfo('0746561545');
+
+      expect(result).toEqual({
+        valid: true,
+        internationalNumber: '+255746561545',
+        nationalNumber: '746561545',
+        countryCode: 'TZ',
+        countryCallingCode: '255',
+        isMobile: expect.any(Boolean),
+        operator: 'Vodacom',
+      });
+    });
+
+    it('should normalize a phone number in international format', () => {
+      const result = Str.getPhoneInfo('+255746561545');
+
+      expect(result.valid).toBe(true);
+      expect(result.internationalNumber).toBe('+255746561545');
+      expect(result.nationalNumber).toBe('746561545');
+      expect(result.operator).toBe('Vodacom');
+    });
+
+    it('should identify Airtel from its configured prefix', () => {
+      const result = Str.getPhoneInfo('0686561545');
+
+      expect(result.valid).toBe(true);
+      expect(result.operator).toBe('Airtel');
+    });
+
+    it('should return null operator for an unknown prefix', () => {
+      const result = Str.getPhoneInfo('0796561545');
+
+      expect(result.valid).toBe(true);
+      expect(result.operator).toBeNull();
+    });
+
+    it('should return null operator for a non-Tanzanian number', () => {
+      const result = Str.getPhoneInfo('+14155552671');
+
+      expect(result.valid).toBe(true);
+      expect(result.countryCode).toBe('US');
+      expect(result.operator).toBeNull();
+    });
+
+    it('should return the invalid result for an invalid phone number', () => {
+      expect(Str.getPhoneInfo('123')).toEqual({
+        valid: false,
+        internationalNumber: null,
+        nationalNumber: null,
+        countryCode: null,
+        countryCallingCode: null,
+        isMobile: false,
+        operator: null,
+      });
+    });
+
+    it('should return the invalid result for an empty phone number', () => {
+      expect(Str.getPhoneInfo('')).toEqual({
+        valid: false,
+        internationalNumber: null,
+        nationalNumber: null,
+        countryCode: null,
+        countryCallingCode: null,
+        isMobile: false,
+        operator: null,
+      });
+    });
+
+    it('should return the invalid result for whitespace-only input', () => {
+      expect(Str.getPhoneInfo('   ')).toEqual({
+        valid: false,
+        internationalNumber: null,
+        nationalNumber: null,
+        countryCode: null,
+        countryCallingCode: null,
+        isMobile: false,
+        operator: null,
+      });
+    });
+
+    it('should use the supplied default country', () => {
+      const result = Str.getPhoneInfo('2025550125', 'US');
+
+      expect(result.countryCode).toBe('US');
+      expect(result.countryCallingCode).toBe('1');
+    });
+  });
+
   describe('generateRequestId', () => {
     it('should generate a request ID with the default prefix', () => {
       const result = Str.generateRequestId();
